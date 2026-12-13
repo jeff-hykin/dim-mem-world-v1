@@ -2,12 +2,16 @@
 // the point cloud colored by its RGB, the camera's path, and an answer's places as bright boxes with numbered labels.
 // After a question the camera flies to frame the places; clicking a box selects that place.
 import * as THREE from "three"
-import { FatLines, LabelPool, pushBox, type Viewer } from "dimos-react/three"
+import { onTheme } from "dimos-react"
+import { cssColor, FatLines, LabelPool, pushBox, type Viewer } from "dimos-react/three"
 import type { Cloud, Keyframe, Place } from "../core/api.ts"
 
-export const PLACE_COLOR = "#ff8a1f"
-export const SELECTED_COLOR = "#22e4ff"
-const PATH_COLOR = 0x7dd3fc
+// the theme's colors for a place, the selected place and the camera's path (styles.css's --mw-place and --mw-selected)
+const PLACE_VAR = "--dimos-desktop--palette--2"
+const SELECTED_VAR = "--dimos-desktop--primary--fg--info"
+const PATH_VAR = "--dimos-desktop--robot--path"
+/** a theme variable's color: onTheme's worked-out value when given, else the page's CSS */
+const themeColor = (name: string, values?: Record<string, { css: string }>) => cssColor(values?.[name]?.css ?? `var(${name})`)
 
 const cloudVertex = /* glsl */ `
 uniform float uSize;
@@ -66,6 +70,9 @@ export class MemoryScene {
     #raycaster = new THREE.Raycaster()
     #down: { x: number; y: number } | null = null
     onSelect: ((id: number) => void) | null = null
+    #placeColor = themeColor(PLACE_VAR)
+    #selectedColor = themeColor(SELECTED_VAR)
+    #offTheme: () => void
 
     constructor(viewer: Viewer) {
         this.viewer = viewer
@@ -74,7 +81,7 @@ export class MemoryScene {
             fragmentShader: cloudFragment,
             uniforms: { uSize: { value: 0.05 }, uPxPerMeter: viewer.pixelsPerMeter },
         })
-        this.#path = new FatLines(viewer.resolution, { width: 2.5, color: PATH_COLOR, opacity: 0.8 })
+        this.#path = new FatLines(viewer.resolution, { width: 2.5, color: themeColor(PATH_VAR), opacity: 0.8 })
         this.#path.object.renderOrder = 2
         // a wide translucent pass under the edges reads as a glow; both drawn over the cloud
         this.#glow = new FatLines(viewer.resolution, { width: 12, vertexColors: true, opacity: 0.28 })
@@ -89,6 +96,14 @@ export class MemoryScene {
         viewer.controls.addEventListener("start", this.#stopFlight)
         viewer.canvas.addEventListener("pointerdown", this.#onDown)
         viewer.canvas.addEventListener("pointerup", this.#onUp)
+        // a new theme: the boxes' and path's colors again (the labels' are CSS, so they follow on their own)
+        this.#offTheme = onTheme(({ values }) => {
+            this.#placeColor = themeColor(PLACE_VAR, values)
+            this.#selectedColor = themeColor(SELECTED_VAR, values)
+            this.#path.material.color.copy(themeColor(PATH_VAR, values))
+            this.#draw(performance.now())
+            this.viewer.requestRender()
+        })
     }
 
     setCloud(cloud: Cloud | null) {
@@ -132,7 +147,7 @@ export class MemoryScene {
         for (const place of places) {
             const mesh = new THREE.Mesh(
                 new THREE.BoxGeometry(1, 1, 1),
-                new THREE.MeshBasicMaterial({ color: PLACE_COLOR, transparent: true, opacity: 0.16, depthWrite: false }),
+                new THREE.MeshBasicMaterial({ color: this.#placeColor, transparent: true, opacity: 0.16, depthWrite: false }),
             )
             mesh.position.set(...place.center)
             mesh.userData = { noPick: true, place: place.id }
@@ -243,8 +258,6 @@ export class MemoryScene {
         this.#labels.begin()
         let busy = false
         const matrix = new THREE.Matrix4()
-        const orange = new THREE.Color(PLACE_COLOR)
-        const cyan = new THREE.Color(SELECTED_COLOR)
         this.#places.forEach((place, index) => {
             const t = THREE.MathUtils.clamp((now - this.#appearStart - index * 140) / 480, 0, 1)
             if (t < 1) {
@@ -252,7 +265,7 @@ export class MemoryScene {
             }
             const grow = Math.max(0.001, easeOutBack(t))
             const selected = place.id === this.#selected
-            const color = selected ? cyan : orange
+            const color = selected ? this.#selectedColor : this.#placeColor
             const size = new THREE.Vector3(...place.size.map((s) => Math.max(0.08, s) * grow))
             matrix.makeTranslation(place.center[0], place.center[1], place.center[2])
             if (t > 0) {
@@ -269,7 +282,7 @@ export class MemoryScene {
             }
             if (t > 0.6) {
                 const top = new THREE.Vector3(place.center[0], place.center[1], place.center[2] + size.z / 2 + 0.05)
-                const label = this.#labels.place(`#${index + 1} · ${place.heightM.toFixed(2)} m`, top, selected ? SELECTED_COLOR : PLACE_COLOR)
+                const label = this.#labels.place(`#${index + 1} · ${place.heightM.toFixed(2)} m`, top, selected ? "var(--mw-selected)" : "var(--mw-place)")
                 label.element.classList.toggle("mw-selected", selected)
             }
         })
@@ -300,6 +313,7 @@ export class MemoryScene {
 
     dispose() {
         this.#disposed = true
+        this.#offTheme()
         cancelAnimationFrame(this.#frame)
         this.viewer.controls.removeEventListener("start", this.#stopFlight)
         this.viewer.canvas.removeEventListener("pointerdown", this.#onDown)

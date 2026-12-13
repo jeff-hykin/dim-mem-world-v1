@@ -1,7 +1,33 @@
 title: Memory World
 version: "0.4.1" # this app's own version (its latest release tag); server/Cargo.toml has to match
 spec-version: v1.10 # the dimos.yaml spec version this file follows
+theme: 2
 uses:
+    "@css":
+        - --dimos-desktop--effect--radius-md
+        - --dimos-desktop--effect--shadow
+        - --dimos-desktop--font--body
+        - --dimos-desktop--font--mono
+        - --dimos-desktop--icon--primary
+        - --dimos-desktop--icon--secondary
+        - --dimos-desktop--line--normal
+        - --dimos-desktop--mode--dark
+        - --dimos-desktop--overlay--card
+        - --dimos-desktop--overlay--panel
+        - --dimos-desktop--palette--2
+        - --dimos-desktop--primary--bg--page
+        - --dimos-desktop--primary--bg--panel
+        - --dimos-desktop--primary--bg--raised
+        - --dimos-desktop--primary--fg--accent
+        - --dimos-desktop--primary--fg--danger
+        - --dimos-desktop--primary--fg--info
+        - --dimos-desktop--primary--fg--muted
+        - --dimos-desktop--primary--fg--normal
+        - --dimos-desktop--primary--fg--ok
+        - --dimos-desktop--primary--fg--warn
+        - --dimos-desktop--robot--path
+        - --dimos-desktop--solid--fg--normal
+        - --dimos-desktop--view--bg
     # Desktop's shared recordings folder: the page lists it to pick a recording
     "@desktop-gateway":
         # what this server reads of DIMOS_APP; `app check` says when Desktop doesn't set one, and a launch that

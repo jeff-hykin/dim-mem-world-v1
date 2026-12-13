@@ -206,10 +206,10 @@ function evidenceSvg(id, text) {
     const hue = id === 0 ? 30 : 200
     return `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
 <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${hue},25%,55%)"/><stop offset="1" stop-color="hsl(${hue},15%,22%)"/></linearGradient></defs>
-<rect width="640" height="400" fill="url(#g)"/><rect y="250" width="640" height="150" fill="#3a3d44"/>
-<polygon points="320,140 290,290 350,290" fill="#ff6a14"/><rect x="300" y="200" width="40" height="18" fill="#eee"/><rect x="270" y="288" width="100" height="10" fill="#e35a10"/>
-<rect x="255" y="125" width="130" height="185" fill="none" stroke="#22e4ff" stroke-width="4"/>
-<text x="258" y="118" font-family="sans-serif" font-size="18" fill="#22e4ff">${text} #${id + 1}</text></svg>`
+<rect width="640" height="400" fill="url(#g)"/><rect y="250" width="640" height="150" fill="#3a3d44"/><!-- theme-ok: a fake camera frame -->
+<polygon points="320,140 290,290 350,290" fill="#ff6a14"/><rect x="300" y="200" width="40" height="18" fill="#eee"/><rect x="270" y="288" width="100" height="10" fill="#e35a10"/><!-- theme-ok: a fake camera frame -->
+<rect x="255" y="125" width="130" height="185" fill="none" stroke="#22e4ff" stroke-width="4"/><!-- theme-ok: a fake camera frame -->
+<text x="258" y="118" font-family="sans-serif" font-size="18" fill="#22e4ff">${text} #${id + 1}</text><!-- theme-ok: a fake camera frame --></svg>`
 }
 
 const json = (res, body, code = 200) => {
